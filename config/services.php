@@ -47,6 +47,12 @@ return [
         'tts_model' => env('GEMINI_TTS_MODEL', 'gemini-2.5-flash-preview-tts'),
     ],
 
+    // Sunnah.com hadith API (key from github.com/sunnah-com/api issues). Server-side only.
+    'sunnah' => [
+        'key' => env('SUNNAH_API_KEY'),
+        'url' => env('SUNNAH_API_URL', 'https://api.sunnah.com/v1'),
+    ],
+
     // Microsoft Azure Speech (Azure portal > Speech service > Keys and Endpoint)
     'azure_tts' => [
         'key' => env('AZURE_TTS_KEY'),
