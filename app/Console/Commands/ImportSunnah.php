@@ -36,15 +36,30 @@ class ImportSunnah extends Command
         $title = collect($meta->json('collection', []))->firstWhere('lang', 'en')['title'] ?? $meta->json('title') ?? $collection;
 
         $rows = [];
-        for ($page = 1; ; $page++) {
-            if ($page > 1) usleep(300_000); // Sunnah.com plan: max 5 requests/second, 5,000/day
-            $res = $http->get("/collections/{$collection}/hadiths", ['limit' => 50, 'page' => $page]);
-            if (! $res->successful()) { $this->error("Sunnah.com returned HTTP {$res->status()} on page {$page}."); return self::FAILURE; }
-            foreach ($res->json('data', []) as $h) {
-                if ($row = $this->map($collection, $title, $h)) $rows[] = $row;
-                if ($max && count($rows) >= $max) break 2;
+        $get = function (string $path, array $query) use ($http) {
+            usleep(300_000); // Sunnah.com plan: max 5 requests/second, 5,000/day
+            $res = $http->get($path, $query);
+            if (! $res->successful()) throw new \RuntimeException("Sunnah.com returned HTTP {$res->status()} for {$path}.");
+            return $res;
+        };
+        try {
+            $books = [];
+            for ($page = 1; $page; $page = $res->json('next')) {
+                $res = $get("/collections/{$collection}/books", ['limit' => 100, 'page' => $page]);
+                foreach ($res->json('data', []) as $b) $books[] = (string) $b['bookNumber'];
             }
-            if (! $res->json('next') || ! $res->json('data')) break;
+            foreach ($books as $book) {
+                for ($page = 1; $page; $page = $res->json('next')) {
+                    $res = $get("/collections/{$collection}/books/".rawurlencode($book).'/hadiths', ['limit' => 100, 'page' => $page]);
+                    foreach ($res->json('data', []) as $h) {
+                        if ($row = $this->map($collection, $title, $h)) $rows[] = $row;
+                        if ($max && count($rows) >= $max) break 3;
+                    }
+                }
+            }
+        } catch (\RuntimeException $e) {
+            $this->error($e->getMessage());
+            return self::FAILURE;
         }
         $this->line(count($rows)." hadith fetched from {$title}.");
         if ($this->option('dry-run') || ! $rows) return self::SUCCESS;

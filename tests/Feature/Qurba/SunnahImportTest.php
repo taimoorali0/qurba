@@ -8,7 +8,8 @@ function fakeSunnah(): void
 {
     config(['services.sunnah.key' => 'test-key']);
     Http::fake([
-        'api.sunnah.com/v1/collections/bukhari/hadiths*' => Http::response(['data' => [[
+        'api.sunnah.com/v1/collections/bukhari/books?*' => Http::response(['data' => [['bookNumber' => '1']], 'next' => null]),
+        'api.sunnah.com/v1/collections/bukhari/books/1/hadiths*' => Http::response(['data' => [[
             'collection' => 'bukhari', 'hadithNumber' => '1', 'hadith' => [
                 ['lang' => 'en', 'chapterTitle' => 'Revelation', 'body' => '<p>Actions are <b>by intentions</b>.</p>',
                     'grades' => [['graded_by' => null, 'grade' => 'Sahih']]],
